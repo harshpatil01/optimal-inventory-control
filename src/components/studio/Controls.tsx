@@ -7,21 +7,23 @@ interface Props {
   onChange: (patch: Partial<Controls>) => void;
 }
 
-export function ControlPanel({ value, onProduct, onPreset, onChange }: Props) {
+export function ScenarioToolbar({ value, onProduct, onPreset }: Omit<Props, "onChange">) {
   const p = productById(value.productId);
+  const preset = PRESETS.find((x) => x.id === value.preset);
   return (
-    <div className="space-y-7">
-      <fieldset>
-        <legend className="mb-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">01 · Product</legend>
-        <div className="grid grid-cols-4 border border-input" role="radiogroup" aria-label="Product">
+    <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+      <div>
+        <div id="lbl-product" className="mb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Product</div>
+        <div className="flex border border-input" role="radiogroup" aria-labelledby="lbl-product">
           {PRODUCTS.map((pr) => (
             <button
               key={pr.id}
               type="button"
               role="radio"
               aria-checked={value.productId === pr.id}
+              aria-label={pr.label}
               onClick={() => onProduct(pr.id)}
-              className={`border-l border-input py-2 font-mono text-sm first:border-l-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
+              className={`border-l border-input px-3 py-1.5 font-mono text-sm first:border-l-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
                 value.productId === pr.id ? "bg-foreground text-background" : "bg-canvas hover:bg-muted"
               }`}
             >
@@ -29,12 +31,10 @@ export function ControlPanel({ value, onProduct, onPreset, onChange }: Props) {
             </button>
           ))}
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">{p.label} — {p.note}</p>
-      </fieldset>
-
-      <fieldset>
-        <legend className="mb-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">02 · Scenario preset</legend>
-        <div className="space-y-px border border-input bg-input" role="radiogroup" aria-label="Scenario preset">
+      </div>
+      <div className="min-w-0">
+        <div id="lbl-preset" className="mb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Scenario</div>
+        <div className="flex flex-wrap border border-input" role="radiogroup" aria-labelledby="lbl-preset">
           {PRESETS.map((pr) => (
             <button
               key={pr.id}
@@ -42,30 +42,34 @@ export function ControlPanel({ value, onProduct, onPreset, onChange }: Props) {
               role="radio"
               aria-checked={value.preset === pr.id}
               onClick={() => onPreset(pr.id)}
-              className={`flex w-full items-baseline gap-3 px-3 py-2 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
-                value.preset === pr.id ? "bg-accent" : "bg-canvas hover:bg-muted"
+              className={`border-l border-input px-3 py-1.5 text-sm first:border-l-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
+                value.preset === pr.id ? "bg-primary text-primary-foreground" : "bg-canvas hover:bg-muted"
               }`}
             >
-              <span className={`mt-1 size-2 shrink-0 rounded-full border ${value.preset === pr.id ? "border-primary bg-primary" : "border-input"}`} aria-hidden />
-              <span className="min-w-0">
-                <span className="block text-sm font-medium">{pr.label}</span>
-                <span className="block text-xs text-muted-foreground">{pr.blurb}</span>
-              </span>
+              {pr.label}
             </button>
           ))}
         </div>
-      </fieldset>
-
-      <fieldset className="space-y-4">
-        <legend className="mb-2 font-mono text-[11px] uppercase tracking-[0.14em] text-muted-foreground">03 · Parameters</legend>
-        <Range id="demand" label="Demand level" unit="%" min={50} max={150} step={5} value={value.demandScale} onChange={(v) => onChange({ demandScale: v })} />
-        <Range id="init" label="Initial stock" unit="units" min={0} max={r5(p.capacity * 1.5)} step={5} value={value.initialStock} onChange={(v) => onChange({ initialStock: v })} />
-        <Range id="cap" label="Storage capacity" unit="units" min={r5(p.capacity * 0.3)} max={r5(p.capacity * 2)} step={5} value={value.capacity} onChange={(v) => onChange({ capacity: v })} />
-        <Range id="hold" label="Holding cost" unit="€ / unit / mo" min={0} max={round1(p.holdingCost * 4)} step={0.1} value={value.holdingCost} onChange={(v) => onChange({ holdingCost: v })} />
-        <Range id="price" label="Purchase-rate variation" unit="± %" min={0} max={40} step={1} value={value.priceVariation} onChange={(v) => onChange({ priceVariation: v })} />
-        <Range id="ceil" label="Supplier ceiling" unit="units / mo" min={r5(p.ceiling * 0.4)} max={r5(p.ceiling * 2)} step={5} value={value.ceiling} onChange={(v) => onChange({ ceiling: v })} />
-      </fieldset>
+      </div>
+      <p className="min-w-0 basis-full text-xs text-muted-foreground lg:basis-auto lg:pb-2">
+        {p.label}: {p.note.toLowerCase()} · {preset?.blurb}
+      </p>
     </div>
+  );
+}
+
+export function ParameterPanel({ value, onChange }: Pick<Props, "value" | "onChange">) {
+  const p = productById(value.productId);
+  return (
+    <fieldset className="space-y-4">
+      <legend className="mb-3 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Parameters</legend>
+      <Range id="demand" label="Demand level" unit="%" min={50} max={150} step={5} value={value.demandScale} onChange={(v) => onChange({ demandScale: v })} />
+      <Range id="init" label="Initial stock" unit="units" min={0} max={r5(p.capacity * 1.5)} step={5} value={value.initialStock} onChange={(v) => onChange({ initialStock: v })} />
+      <Range id="cap" label="Storage capacity" unit="units" min={r5(p.capacity * 0.3)} max={r5(p.capacity * 2)} step={5} value={value.capacity} onChange={(v) => onChange({ capacity: v })} />
+      <Range id="hold" label="Holding cost" unit="€ / unit / mo" min={0} max={round1(p.holdingCost * 4)} step={0.1} value={value.holdingCost} onChange={(v) => onChange({ holdingCost: v })} />
+      <Range id="price" label="Purchase-rate variation" unit="± %" min={0} max={40} step={1} value={value.priceVariation} onChange={(v) => onChange({ priceVariation: v })} />
+      <Range id="ceil" label="Supplier ceiling" unit="units / mo" min={r5(p.ceiling * 0.4)} max={r5(p.ceiling * 2)} step={5} value={value.ceiling} onChange={(v) => onChange({ ceiling: v })} />
+    </fieldset>
   );
 }
 

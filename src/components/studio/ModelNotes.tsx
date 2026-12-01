@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 export function ModelNotes() {
   return (
     <>
-      <section id="model" className="mx-auto max-w-7xl scroll-mt-6 px-4 py-14 sm:px-8">
-        <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">Open the model</p>
+      <section id="model" className="mx-auto max-w-7xl scroll-mt-14 px-4 py-14 sm:px-8">
+        <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">Model</p>
         <div className="mt-4 grid gap-10 lg:grid-cols-2">
           <div className="text-sm leading-relaxed">
             <h2 className="font-serif text-2xl">A 12-month linear program</h2>
@@ -38,8 +38,17 @@ subject to Iₜ = Iₜ₋₁ + qₜ − dₜ      (balance)
         </div>
       </section>
 
-      <section id="notes" className="border-t border-border bg-canvas">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 text-sm leading-relaxed sm:px-8 md:grid-cols-3">
+      <section id="about" className="scroll-mt-14 border-t border-border bg-canvas">
+        <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-8">
+          <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">About this demo</p>
+          <h2 className="mt-3 max-w-3xl font-serif text-xl leading-snug">
+            How can monthly replenishment meet demand while balancing ordering and holding cost within storage limits?
+          </h2>
+          <p className="mt-2 font-mono text-xs text-muted-foreground">
+            University project · SRH Hamburg · Nov–Dec 2024 — rebuilt as an independent interactive demo, 2026
+          </p>
+        </div>
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm leading-relaxed sm:px-8 md:grid-cols-3">
           <Block title="Original project">
             The original university work (SRH Hamburg, Nov–Dec 2024) planned replenishment for four products over 100 months with a linear program minimising ordering and holding costs under demand, inventory-balance and storage-capacity constraints, using CVXPY and pandas.
           </Block>
