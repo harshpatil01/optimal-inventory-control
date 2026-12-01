@@ -49,4 +49,4 @@ bun run test
 ```
 
 ## Credits
-Original coursework: Harsh Patil (SRH Hamburg, Nov–Dec 2024). Rebuild 2026, assisted by Lovable (AI). Solver: javascript-lp-solver (MIT). Typeface: IBM Plex.
+University coursework: SRH Hamburg (Nov–Dec 2024). Independent 2026 rebuild: Harsh Patil, assisted by Lovable (AI). Solver: javascript-lp-solver (MIT). Typeface: IBM Plex.

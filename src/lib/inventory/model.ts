@@ -120,6 +120,15 @@ export type Solution =
  * [lo, hi] month by month. Returns the first month where no plan can exist.
  */
 export function diagnose(s: Scenario): Infeasibility | null {
+  if (s.initialStock > s.capacity) {
+    const gap = round2(s.initialStock - s.capacity);
+    return {
+      month: 0,
+      kind: "overstock",
+      gap,
+      message: `Start of plan: initial stock (${s.initialStock} units) exceeds storage capacity (${s.capacity} units) by ${gap} units, so the starting position already breaks the storage limit. Lower the initial stock or raise storage capacity to at least ${s.initialStock} units.`,
+    };
+  }
   let lo = s.initialStock;
   let hi = s.initialStock;
   for (let t = 0; t < HORIZON; t++) {

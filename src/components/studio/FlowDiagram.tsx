@@ -50,11 +50,13 @@ export function FlowDiagram({ rows, active, capacity, opening, playing, reducedM
         <button
           type="button"
           onClick={onToggle}
-          aria-pressed={playing}
-          className="inline-flex items-center gap-1.5 border border-input bg-canvas px-2.5 py-1 font-mono text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          disabled={reducedMotion}
+          aria-pressed={reducedMotion ? undefined : playing}
+          title={reducedMotion ? "Motion is reduced by your device setting" : undefined}
+          className="inline-flex items-center gap-1.5 border border-input bg-canvas px-2.5 py-1 font-mono text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-muted-foreground disabled:hover:bg-canvas"
         >
-          {playing ? <Pause className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />}
-          {playing ? "Pause" : "Play months"}
+          {reducedMotion ? null : playing ? <Pause className="size-3.5" aria-hidden /> : <Play className="size-3.5" aria-hidden />}
+          {reducedMotion ? "Motion reduced" : playing ? "Pause" : "Play months"}
         </button>
       </div>
       <div key={pulseKey} className="flex items-stretch" aria-label={`Replenishment flow for ${r.month}`} role="group">

@@ -31,14 +31,18 @@ function Index() {
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotion(mq.matches);
-    const h = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    setPlaying(!mq.matches);
+    const h = (e: MediaQueryListEvent) => {
+      setReducedMotion(e.matches);
+      if (e.matches) setPlaying(false);
+    };
     mq.addEventListener("change", h);
     return () => mq.removeEventListener("change", h);
   }, []);
 
   useEffect(() => {
-    if (!playing) return;
-    const id = window.setInterval(() => setActive((a) => (a + 1) % 12), reducedMotion ? 2400 : 1600);
+    if (!playing || reducedMotion) return;
+    const id = window.setInterval(() => setActive((a) => (a + 1) % 12), 1600);
     return () => window.clearInterval(id);
   }, [playing, reducedMotion]);
 
@@ -210,7 +214,11 @@ function Plan(props: {
           onActive={props.setActive}
           pulseKey={props.pulseKey}
         />
-        {props.reducedMotion && <p className="mt-2 text-xs text-muted-foreground">Reduced motion is on: months step without moving dots.</p>}
+        {props.reducedMotion && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Your device asks for reduced motion, so the flow does not animate or step on its own. Choose a month above to inspect it.
+          </p>
+        )}
       </div>
 
       <div className="grid gap-6 text-sm leading-relaxed md:grid-cols-2">

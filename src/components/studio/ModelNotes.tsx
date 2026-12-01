@@ -47,7 +47,7 @@ subject to Iₜ = Iₜ₋₁ + qₜ − dₜ      (balance)
             This demo uses only deterministic synthetic data and generic Product A–D labels. It does not include or reproduce the original dataset, workbook, notebooks, slides, figures or results, and it is not a reproduction of the original findings. Not deployed in a real business.
           </Block>
           <Block title="Credits">
-            Concept and original coursework: Harsh Patil. Independent rebuild 2026, assisted by Lovable (AI). Solver: javascript-lp-solver (MIT). Type: IBM Plex.
+            University coursework: SRH Hamburg (Nov–Dec 2024). Independent 2026 rebuild: Harsh Patil, assisted by Lovable (AI). Solver: javascript-lp-solver (MIT). Type: IBM Plex.
           </Block>
         </div>
       </section>
