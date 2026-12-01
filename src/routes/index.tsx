@@ -76,19 +76,26 @@ function Index() {
         <section id="workbench" aria-label="Planner" className="border-b border-border">
           <div className="border-b border-border bg-canvas">
             <div className="mx-auto max-w-[1440px] px-4 py-3 sm:px-6">
-              <ScenarioToolbar value={controls} onProduct={(id) => setControls((c) => ({ ...defaultControls(id, c.preset) }))} onPreset={(preset) => update({ preset })} />
+              <ol className="mb-3 grid gap-px border border-foreground bg-foreground text-xs sm:grid-cols-[auto_repeat(3,minmax(0,1fr))]" aria-label="Try it in 30 seconds">
+                <li className="bg-foreground px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-background sm:self-center">Try it in 30 seconds</li>
+                {["Choose a scenario", "Move one slider", "Compare the new order plan and cost"].map((t, i) => (
+                  <li key={t} className="flex items-center gap-2 bg-canvas px-3 py-2">
+                    <span className="grid size-5 shrink-0 place-items-center bg-primary font-mono text-[10px] text-primary-foreground">{i + 1}</span>
+                    <span className="font-medium">{t}</span>
+                  </li>
+                ))}
+              </ol>
+              <ScenarioToolbar
+                value={controls}
+                onProduct={(id) => setControls((c) => defaultControls(id, c.preset))}
+                onPreset={(preset) => setControls((c) => defaultControls(c.productId, preset))}
+                onReset={() => setControls((c) => defaultControls(c.productId, c.preset))}
+              />
             </div>
           </div>
           <div className="mx-auto grid max-w-[1440px] lg:grid-cols-[280px_minmax(0,1fr)]">
             <aside className="border-b border-border bg-canvas px-4 py-5 sm:px-6 lg:border-r lg:border-b-0 lg:px-5" aria-label="Scenario parameters">
               <ParameterPanel value={controls} onChange={update} />
-              <button
-                type="button"
-                onClick={() => setControls((c) => defaultControls(c.productId, c.preset))}
-                className="mt-5 w-full border border-input py-1.5 font-mono text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                Reset parameters
-              </button>
               <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
                 Learning prototype · synthetic data · re-solved in your browser on every change.
               </p>

@@ -7,7 +7,7 @@ interface Props {
   onChange: (patch: Partial<Controls>) => void;
 }
 
-export function ScenarioToolbar({ value, onProduct, onPreset }: Omit<Props, "onChange">) {
+export function ScenarioToolbar({ value, onProduct, onPreset, onReset }: Omit<Props, "onChange"> & { onReset: () => void }) {
   const p = productById(value.productId);
   const preset = PRESETS.find((x) => x.id === value.preset);
   return (
@@ -33,7 +33,9 @@ export function ScenarioToolbar({ value, onProduct, onPreset }: Omit<Props, "onC
         </div>
       </div>
       <div className="min-w-0">
-        <div id="lbl-preset" className="mb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Scenario</div>
+        <div id="lbl-preset" className="mb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+          Scenario <span className="normal-case tracking-normal">— loads sample inputs; adjust them freely</span>
+        </div>
         <div className="flex flex-wrap border border-input" role="radiogroup" aria-labelledby="lbl-preset">
           {PRESETS.map((pr) => (
             <button
@@ -51,6 +53,13 @@ export function ScenarioToolbar({ value, onProduct, onPreset }: Omit<Props, "onC
           ))}
         </div>
       </div>
+      <button
+        type="button"
+        onClick={onReset}
+        className="border border-foreground bg-canvas px-3 py-1.5 text-sm font-medium hover:bg-foreground hover:text-background focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        Reset to sample inputs
+      </button>
       <p className="min-w-0 basis-full text-xs text-muted-foreground lg:basis-auto lg:pb-2">
         {p.label}: {p.note.toLowerCase()} · {preset?.blurb}
       </p>
