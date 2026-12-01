@@ -1,29 +1,52 @@
-# Welcome to your Lovable project
+# Optimal Inventory Control Studio
 
-This project was built with [Lovable](https://lovable.dev).
+An interactive linear-programming inventory planner that runs entirely in the browser.
+**Learning prototype · synthetic scenario · independent rebuild.**
 
-## Build with Lovable
+> Context: University Project (SRH Hamburg), original project Nov–Dec 2024; rebuilt as an independent interactive demo in 2026. The rebuild was assisted by Lovable (AI).
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+## Question
+How can monthly replenishment meet demand while balancing ordering and holding cost within storage limits?
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+## What the demo does
+- Pick one of four fictional products (Product A–D) and a scenario preset (steady, seasonal peak, supply disruption).
+- Adjust demand level, initial stock, storage capacity, holding cost, purchase-rate variation and the monthly supplier ceiling.
+- Every change re-solves a 12-month linear program with [javascript-lp-solver](https://github.com/JWally/jsLPSolver). No backend, no API keys.
+- Shows the monthly plan, total / purchase / holding cost, binding constraints, an illustrative comparison with an "order exactly this month's demand" baseline, charts and an animated supplier → stock → demand flow (pause/play, honours `prefers-reduced-motion`).
+- Infeasible inputs are reported with the first month that breaks and why; the app never substitutes a fake answer.
 
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+## Model
+```
+minimise   Σt ( p_t · q_t + h · I_t )
+subject to I_t = I_(t-1) + q_t − d_t
+           0 ≤ I_t ≤ C
+           0 ≤ q_t ≤ U_t
+           I_0 given, t = 1..12
 ```
 
-## Built with
+## Original project (summary)
+A linear program planning inventory for four products over 100 months, minimising ordering and holding costs while meeting monthly demand under inventory-balance and storage-capacity constraints, built with CVXPY and pandas. That project used an external sales/inventory dataset, which is **not** included, linked or reproduced here, nor are its workbook, notebooks, slides, figures, results or product names.
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+### Demo extensions
+The interactive 12-month horizon and month-varying unit purchase rates / supplier order ceilings are synthetic teaching assumptions used to make trade-offs visible; they are not claims about the original coursework model.
+
+## Limitations
+Deterministic demand · no lead times · no backorders · no expiry · no uncertainty · continuous quantities · synthetic data only. Cost differences are illustrative and are not business savings. Not deployed in a real business.
+
+## Project structure
+```
+src/lib/inventory/model.ts        synthetic scenarios, LP formulation, feasibility diagnosis, baseline
+src/components/studio/            controls, charts, flow diagram, model notes
+src/routes/index.tsx              workbench page
+src/test/inventory-model.test.ts  model tests
+```
+
+## Run locally
+```
+bun install
+bun run dev      # http://localhost:8080
+bun run test
+```
+
+## Credits
+Original coursework: Harsh Patil (SRH Hamburg, Nov–Dec 2024). Rebuild 2026, assisted by Lovable (AI). Solver: javascript-lp-solver (MIT). Typeface: IBM Plex.

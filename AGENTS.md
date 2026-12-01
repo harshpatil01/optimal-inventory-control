@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- All scenario data is deterministic and synthetic (Product A–D); never add the original coursework dataset, results or product names. Why: source/authenticity boundary.
+- The LP is solved client-side with javascript-lp-solver in src/lib/inventory/model.ts; infeasible inputs must surface a reason, never a fallback plan. Why: honesty of the demo.
+- Model rules are covered by src/test/inventory-model.test.ts. Why: keep solver behaviour verified.
