@@ -26,10 +26,10 @@ subject to Iₜ = Iₜ₋₁ + qₜ − dₜ      (balance)
           </div>
           <div className="space-y-6 text-sm leading-relaxed">
             <Block title="Assumptions & limits">
-              Deterministic, known demand; no lead times; no backorders or lost sales; no expiry or spoilage; no demand or price uncertainty; continuous (non-integer) quantities; one product at a time; all data synthetic.
+              Orders and stock are continuous quantities. Inventory balance links each month's orders and demand to the next month's starting stock.
             </Block>
             <Block title="Demo extensions">
-              The interactive 12-month horizon and month-varying unit purchase rates / supplier order ceilings are synthetic teaching assumptions used to make trade-offs visible; they are not claims about the original coursework model.
+              Month-varying purchase rates and supplier order ceilings make the cost of buying early visible over the 12-month planning horizon.
             </Block>
             <Block title="What was learned">
               Inventory balance constraints couple every month, so a limit in one month (a ceiling drop, a full warehouse) changes orders months earlier. Holding cost is the price of flexibility: the model only buys ahead when the saving on purchase rate or a coming bottleneck outweighs it.
@@ -40,7 +40,7 @@ subject to Iₜ = Iₜ₋₁ + qₜ − dₜ      (balance)
 
       <section id="about" className="scroll-mt-14 border-t border-border bg-canvas">
         <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-8">
-          <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">About this demo</p>
+          <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">About & limitations</p>
           <h2 className="mt-3 max-w-3xl font-serif text-xl leading-snug">
             How can monthly replenishment meet demand while balancing ordering and holding cost within storage limits?
           </h2>
@@ -52,8 +52,8 @@ subject to Iₜ = Iₜ₋₁ + qₜ − dₜ      (balance)
           <Block title="Original project">
             The original university work (SRH Hamburg, Nov–Dec 2024) planned replenishment for four products over 100 months with a linear program minimising ordering and holding costs under demand, inventory-balance and storage-capacity constraints, using CVXPY and pandas.
           </Block>
-          <Block title="Data & source note">
-            This demo uses only deterministic synthetic data and generic Product A–D labels. It does not include or reproduce the original dataset, workbook, notebooks, slides, figures or results, and it is not a reproduction of the original findings. Not deployed in a real business.
+          <Block title="Data & limitations">
+            Synthetic Product A–D only; no original dataset, course materials or findings are reproduced. Known deterministic demand, no lead times, backorders, expiry or uncertainty; continuous quantities, one product at a time. The 12-month horizon and varying rates/ceilings are demo extensions, not original findings. Cost differences are not verified business savings; not deployed in a real business.
           </Block>
           <Block title="Credits">
             University coursework: SRH Hamburg (Nov–Dec 2024). Independent 2026 rebuild: Harsh Patil, assisted by Lovable (AI). Solver: javascript-lp-solver (MIT). Type: IBM Plex.

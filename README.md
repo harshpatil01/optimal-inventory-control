@@ -12,7 +12,9 @@ How can monthly replenishment meet demand while balancing ordering and holding c
 - Pick one of four fictional products (Product A–D) and a scenario preset (steady, seasonal peak, supply disruption).
 - Adjust demand level, initial stock, storage capacity, holding cost, purchase-rate variation and the monthly supplier ceiling.
 - Every change re-solves a 12-month linear program with [javascript-lp-solver](https://github.com/JWally/jsLPSolver). No backend, no API keys.
-- Shows the monthly plan, total / purchase / holding cost, binding constraints, an illustrative comparison with an "order exactly this month's demand" baseline, charts and an animated supplier → stock → demand flow (pause/play, honours `prefers-reduced-motion`).
+- Shows the monthly plan, costs, solution-derived explanations, charts and an animated supplier → stock → demand flow (pause/play, honours `prefers-reduced-motion`).
+- Compares the LP with a price-blind feasible rule: order demand within supplier/storage limits, then pre-build shortages in the nearest earlier month with spare ceiling and storage along the carry path. An infeasible baseline is explicitly unavailable, never used for a cost comparison.
+- Re-solves across eight storage capacities with all other inputs fixed, marking infeasible points; downloads the displayed 12-month plan as CSV with separate purchase and holding costs.
 - Infeasible inputs are reported with the first month that breaks and why; the app never substitutes a fake answer.
 
 ## Model

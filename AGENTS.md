@@ -33,3 +33,6 @@ use the editor.
 - All scenario data is deterministic and synthetic (Product A–D); never add the original coursework dataset, results or product names. Why: source/authenticity boundary.
 - The LP is solved client-side with javascript-lp-solver in src/lib/inventory/model.ts; infeasible inputs must surface a reason, never a fallback plan. Why: honesty of the demo.
 - Model rules are covered by src/test/inventory-model.test.ts. Why: keep solver behaviour verified.
+- The price-blind baseline repairs shortages backwards into the nearest earlier month with ceiling and carry-path storage headroom; expose a discriminated feasible/infeasible result so comparisons never use an invalid plan.
+- Keep solution explanations, capacity sweeps and CSV serialization in the browser-safe inventory analysis module; reuse the existing LP for sweeps so results stay tied to current inputs.
+- Generate CSV synchronously from the displayed plan and use the shared delayed-revocation/share download helper so browser user activation is preserved.

@@ -1,5 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { SensitivityChart } from "@/components/studio/SensitivityChart";
+import { capacitySensitivity, explainPlan, planCsv } from "@/lib/inventory/analysis";
+import { deliverFile } from "@/lib/download";
 import { ParameterPanel, ScenarioToolbar } from "@/components/studio/Controls";
 import { InventoryChart, OrderChart, fmt } from "@/components/studio/Charts";
 import { FlowDiagram } from "@/components/studio/FlowDiagram";
@@ -49,6 +54,7 @@ function Index() {
   const scenario = useMemo(() => buildScenario(controls), [controls]);
   const solution = useMemo(() => solve(scenario), [scenario]);
   const base = useMemo(() => baseline(scenario), [scenario]);
+  const sensitivity = useMemo(() => capacitySensitivity(scenario), [scenario]);
   const pulseKey = JSON.stringify(controls);
 
   const update = (patch: Partial<Controls>) => setControls((c) => ({ ...c, ...patch }));
@@ -60,8 +66,8 @@ function Index() {
           <div className="flex min-w-0 items-center gap-3">
             <span aria-hidden className="grid size-7 shrink-0 place-items-center bg-foreground font-mono text-[11px] text-background">LP</span>
             <div className="min-w-0">
-              <h1 className="truncate text-sm font-semibold">Optimal Inventory Control Studio</h1>
-              <p className="truncate text-xs text-muted-foreground">Plan 12 months of replenishment at the lowest cost — synthetic demo</p>
+              <h1 className="text-sm font-semibold">Optimal Inventory Control Studio</h1>
+              <p className="text-xs text-muted-foreground">Plan 12 months of replenishment at the lowest cost</p>
             </div>
           </div>
           <nav className="flex gap-1 text-sm" aria-label="Sections">
@@ -73,6 +79,9 @@ function Index() {
       </header>
 
       <main>
+        <div className="border-b border-border bg-muted px-4 py-2 text-center text-[11px] leading-relaxed sm:px-6">
+          Learning prototype · synthetic data · independent 2026 rebuild of SRH Hamburg coursework (Nov–Dec 2024) · built with Lovable and AI assistance
+        </div>
         <section id="workbench" aria-label="Planner" className="border-b border-border">
           <div className="border-b border-border bg-canvas">
             <div className="mx-auto max-w-[1440px] px-4 py-3 sm:px-6">
@@ -96,19 +105,20 @@ function Index() {
           <div className="mx-auto grid max-w-[1440px] lg:grid-cols-[280px_minmax(0,1fr)]">
             <aside className="border-b border-border bg-canvas px-4 py-5 sm:px-6 lg:border-r lg:border-b-0 lg:px-5" aria-label="Scenario parameters">
               <ParameterPanel value={controls} onChange={update} />
-              <p className="mt-4 text-[11px] leading-relaxed text-muted-foreground">
-                Learning prototype · synthetic data · re-solved in your browser on every change.
-              </p>
             </aside>
 
             <div className="bg-grid min-w-0 px-4 py-5 sm:px-6">
               {solution.status === "infeasible" ? (
+                <div className="space-y-5">
                 <div role="alert" className="border border-destructive bg-canvas p-5">
                   <p className="font-mono text-xs uppercase tracking-[0.14em] text-destructive">Infeasible — no plan satisfies every constraint</p>
+                  <h2 className="mt-2 text-sm font-semibold">{solution.reason.constraint === "storage" ? "Storage capacity blocks the plan" : solution.reason.constraint === "ceiling" ? "Supplier ceiling cannot cover demand" : "Inventory constraints cannot be satisfied"}</h2>
                   <p className="mt-2 text-sm leading-relaxed">{solution.reason.message}</p>
                   <p className="mt-3 text-xs text-muted-foreground">
-                    The solver does not relax constraints or invent a fallback answer. Adjust a control on the left to restore feasibility.
+                    {solution.reason.constraint === "storage" ? "Raise storage capacity or reduce the stock that must be carried." : "Raise the supplier ceiling, increase initial stock or lower demand."}
                   </p>
+                </div>
+                <SensitivityChart points={sensitivity} />
                 </div>
               ) : (
                 <Plan
@@ -117,6 +127,9 @@ function Index() {
                   capacity={scenario.capacity}
                   initial={scenario.initialStock}
                   ceiling={scenario.ceiling}
+                  holdingCost={scenario.holdingCost}
+                  sensitivity={sensitivity}
+                  filename={`product-${controls.productId.toLowerCase()}-${controls.preset}-plan.csv`}
                   active={active}
                   setActive={setActive}
                   playing={playing}
@@ -134,8 +147,7 @@ function Index() {
 
       <footer className="border-t border-border">
         <div className="mx-auto max-w-7xl px-4 py-6 text-xs leading-relaxed text-muted-foreground sm:px-8">
-          <p>Context: University Project (SRH Hamburg), original project Nov–Dec 2024; rebuilt as an independent interactive demo in 2026.</p>
-          <p className="mt-1">Synthetic scenario, learning prototype. The rebuild was assisted by Lovable (AI). No original dataset, results or course materials are included.</p>
+          <p className="flex flex-wrap gap-x-2 gap-y-1">Built by Harsh Patil <span aria-hidden>·</span> <a href="https://linkedin.com/in/harshpatil05" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">LinkedIn</a> <span aria-hidden>·</span> <a href="https://github.com/harshpatil01" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">GitHub</a></p>
         </div>
       </footer>
     </div>
@@ -150,6 +162,9 @@ function Plan(props: {
   capacity: number;
   initial: number;
   ceiling: number[];
+  holdingCost: number;
+  sensitivity: ReturnType<typeof capacitySensitivity>;
+  filename: string;
   active: number;
   setActive: (i: number) => void;
   playing: boolean;
@@ -159,12 +174,9 @@ function Plan(props: {
 }) {
   const { solution: s, base, active } = props;
   const rows = s.rows;
-  const diff = base.total - s.total;
-  const capMonths = rows.filter((r) => r.binding.includes("capacity")).map((r) => r.month);
-  const ceilMonths = rows.filter((r) => r.binding.includes("ceiling")).map((r) => r.month);
-  const buyAhead = rows.filter((r) => r.order > r.demand + 0.5).map((r) => r.month);
+  const diff = base.status === "feasible" ? base.total - s.total : null;
+  const explanation = explainPlan(rows, props.initial, props.holdingCost);
   const opening = active === 0 ? props.initial : (rows[active - 1]?.ending ?? 0);
-  const baseValid = base.ceilingBreaches === 0 && !base.overCapacity;
 
   return (
     <div className="space-y-5">
@@ -172,7 +184,7 @@ function Plan(props: {
         <Figure label="Total modelled cost" value={eur(s.total)} strong />
         <Figure label="Purchase" value={eur(s.purchase)} />
         <Figure label="Holding" value={eur(s.holding)} />
-        <Figure label="vs. order-to-demand" value={`${diff >= 0 ? "−" : "+"}${eur(Math.abs(diff))}`} note="illustrative" />
+        <Figure label="vs. simple feasible rule" value={diff === null ? "Unavailable" : `${diff >= 0 ? "−" : "+"}${eur(Math.abs(diff))}`} />
       </dl>
 
       <div className="grid gap-5 xl:grid-cols-2">
@@ -197,7 +209,10 @@ function Plan(props: {
       </div>
 
       <div className="border border-border bg-canvas">
-        <PanelHead title="12-month optimal plan" meta="units · € · recalculated on every change" />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
+          <h2 className="text-sm font-medium">12-month optimal plan</h2>
+          <Button variant="outline" size="sm" onClick={() => { void deliverFile(new Blob([planCsv(rows)], { type: "text/csv;charset=utf-8" }), props.filename); }}><Download aria-hidden />Download plan (CSV)</Button>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[620px] text-right font-mono text-xs tabular-nums">
             <thead className="border-b border-foreground text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
@@ -240,10 +255,17 @@ function Plan(props: {
           </table>
         </div>
         <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
-          Baseline (order = demand): {eur(base.total)} · purchase {eur(base.purchase)} · holding {eur(base.holding)}
-          {base.ceilingBreaches > 0 && ` · exceeds supplier ceiling in ${base.ceilingBreaches} month${base.ceilingBreaches > 1 ? "s" : ""}`}
-          {base.overCapacity && " · initial stock above capacity"}.
+          {base.status === "feasible" ? `Simple feasible rule: ${eur(base.total)} · purchase ${eur(base.purchase)} · holding ${eur(base.holding)}. Orders demand within limits; shortages are pre-built in the nearest earlier month with supplier and storage room.` : `No feasible simple-rule baseline: ${base.reason.message}`}
         </p>
+      </div>
+      <div className="grid min-w-0 gap-5 xl:grid-cols-2">
+        <section aria-labelledby="why-plan" className="min-w-0">
+          <h2 id="why-plan" className="border-b border-border pb-2 text-sm font-medium">Why this plan</h2>
+          <ul className="mt-3 space-y-2 pl-4 text-sm leading-relaxed text-muted-foreground list-disc">
+            {explanation.map((message) => <li key={message}>{message}</li>)}
+          </ul>
+        </section>
+        <SensitivityChart points={props.sensitivity} />
       </div>
       <div className="border border-border bg-canvas">
         <PanelHead title="Replenishment flow" meta="supplier → stock → demand" />
@@ -267,22 +289,12 @@ function Plan(props: {
         </div>
       </div>
 
-      <div className="grid gap-6 text-sm leading-relaxed md:grid-cols-2">
-        <div>
-          <h2 className="font-medium">Active constraints</h2>
-          <ul className="mt-2 space-y-1 text-muted-foreground">
-            <li><span className="text-signal">■</span> Storage full: {capMonths.length ? capMonths.join(", ") : "never binding"}</li>
-            <li><span className="text-signal">■</span> Supplier ceiling reached: {ceilMonths.length ? ceilMonths.join(", ") : "never binding"}</li>
-            <li><span className="text-primary">■</span> Buying ahead of demand: {buyAhead.length ? buyAhead.join(", ") : "none — ordering just in time"}</li>
-          </ul>
-        </div>
+      <div className="text-sm leading-relaxed">
         <div>
           <h2 className="font-medium">How to read this plan</h2>
           <p className="mt-2 text-muted-foreground">
             Blue bars above the outlined demand bars mean the model buys early — cheaper purchase months or a coming ceiling make carrying stock worth its holding cost.
-            Coral marks a limit that is binding. The comparison orders exactly each month's demand
-            {baseValid ? "." : " and would break the supplier ceiling or storage limit in this scenario, so treat it as a reference only."}{" "}
-            All figures are synthetic and illustrative, not business savings.
+            Coral marks a limit that is binding. The comparison follows a price-blind rule while respecting the same demand, supplier and storage constraints.
           </p>
         </div>
       </div>

@@ -46,7 +46,9 @@ export interface Controls {
 }
 
 export function productById(id: ProductId): Product {
-  return PRODUCTS.find((p) => p.id === id) ?? PRODUCTS[0]!;
+  const product = PRODUCTS.find((p) => p.id === id) ?? PRODUCTS[0];
+  if (!product) throw new Error("No synthetic products configured");
+  return product;
 }
 
 export function defaultControls(productId: ProductId, preset: PresetId = "seasonal"): Controls {
@@ -105,6 +107,7 @@ export interface PlanRow {
 }
 
 export interface Infeasibility {
+  constraint: "storage" | "ceiling" | "solver";
   month: number; // 0-based
   kind: "shortage" | "overstock";
   gap: number; // units
@@ -124,6 +127,7 @@ export function diagnose(s: Scenario): Infeasibility | null {
     const gap = round2(s.initialStock - s.capacity);
     return {
       month: 0,
+      constraint: "storage",
       kind: "overstock",
       gap,
       message: `Start of plan: initial stock (${s.initialStock} units) exceeds storage capacity (${s.capacity} units) by ${gap} units, so the starting position already breaks the storage limit. Lower the initial stock or raise storage capacity to at least ${s.initialStock} units.`,
@@ -131,6 +135,7 @@ export function diagnose(s: Scenario): Infeasibility | null {
   }
   let lo = s.initialStock;
   let hi = s.initialStock;
+  let unlimitedStorage = s.initialStock;
   for (let t = 0; t < HORIZON; t++) {
     const d = s.demand[t] ?? 0;
     const q = s.ceiling[t] ?? 0;
@@ -140,6 +145,7 @@ export function diagnose(s: Scenario): Infeasibility | null {
       const gap = round2(d - hi - q);
       return {
         month: t,
+        constraint: unlimitedStorage + q >= d ? "storage" : "ceiling",
         kind: "shortage",
         gap,
         message: `${MONTHS[t]}: even ordering the full supplier ceiling (${q} units) on top of the most stock that can be carried in, demand of ${d} units is short by ${gap} units. No backorders are allowed, so no plan exists. Raise the ceiling, capacity or initial stock, or lower demand.`,
@@ -149,6 +155,7 @@ export function diagnose(s: Scenario): Infeasibility | null {
       const gap = round2(lo - d - s.capacity);
       return {
         month: t,
+        constraint: "storage",
         kind: "overstock",
         gap,
         message: `${MONTHS[t]}: even ordering nothing, ending stock would exceed storage capacity (${s.capacity} units) by ${gap} units. Lower the initial stock or raise capacity.`,
@@ -156,6 +163,7 @@ export function diagnose(s: Scenario): Infeasibility | null {
     }
     lo = nextLo;
     hi = nextHi;
+    unlimitedStorage += q - d;
   }
   return null;
 }
@@ -185,7 +193,7 @@ export function solve(s: Scenario): Solution {
   if (!res["feasible"]) {
     return {
       status: "infeasible",
-      reason: { month: 0, kind: "shortage", gap: 0, message: "The solver reported no feasible plan for these inputs." },
+      reason: { month: 0, constraint: "solver", kind: "shortage", gap: 0, message: "The solver reported no feasible plan for these inputs." },
     };
   }
   const val = (k: string) => {
@@ -223,31 +231,49 @@ export function solve(s: Scenario): Solution {
   return { status: "optimal", rows, total: round2(purchase + holding), purchase: round2(purchase), holding: round2(holding) };
 }
 
-export interface Baseline {
-  total: number;
-  purchase: number;
-  holding: number;
-  ceilingBreaches: number; // months where demand > ceiling
-  overCapacity: boolean;
-}
+export type Baseline =
+  | { status: "feasible"; rows: PlanRow[]; total: number; purchase: number; holding: number }
+  | { status: "infeasible"; reason: Infeasibility };
 
-/** Baseline: order exactly the current month's demand; stock stays at the initial level. */
+/** Price-blind rule: order demand within limits; repair shortages in the nearest
+ * earlier month with supplier headroom and storage along the whole carry path. */
 export function baseline(s: Scenario): Baseline {
-  let purchase = 0;
-  let breaches = 0;
+  const reason = diagnose(s);
+  if (reason) return { status: "infeasible", reason };
+  const orders: number[] = Array(HORIZON).fill(0);
+  const stocks: number[] = Array(HORIZON).fill(0);
   for (let t = 0; t < HORIZON; t++) {
-    const d = s.demand[t] ?? 0;
-    purchase += d * (s.price[t] ?? 0);
-    if (d > (s.ceiling[t] ?? 0)) breaches++;
+    const opening = t === 0 ? s.initialStock : (stocks[t - 1] ?? 0);
+    const demand = s.demand[t] ?? 0;
+    orders[t] = Math.max(0, Math.min(demand, s.ceiling[t] ?? 0, s.capacity + demand - opening));
+    stocks[t] = opening + (orders[t] ?? 0) - demand;
+    for (let j = t - 1; j >= 0 && (stocks[t] ?? 0) < -EPS; j--) {
+      const storageSpare = Math.min(...stocks.slice(j, t).map((stock) => s.capacity - stock));
+      const extra = Math.max(0, Math.min(-(stocks[t] ?? 0), (s.ceiling[j] ?? 0) - (orders[j] ?? 0), storageSpare));
+      orders[j] = (orders[j] ?? 0) + extra;
+      for (let k = j; k <= t; k++) stocks[k] = (stocks[k] ?? 0) + extra;
+    }
+    if ((stocks[t] ?? 0) < -EPS) return {
+      status: "infeasible",
+      reason: { month: t, constraint: "storage", kind: "shortage", gap: round2(-(stocks[t] ?? 0)), message: `${MONTHS[t]}: the simple rule cannot pre-build enough stock within the supplier and storage limits.` },
+    };
   }
-  const holding = s.initialStock * s.holdingCost * HORIZON;
-  return {
-    total: round2(purchase + holding),
-    purchase: round2(purchase),
-    holding: round2(holding),
-    ceilingBreaches: breaches,
-    overCapacity: s.initialStock > s.capacity,
-  };
+  let purchase = 0;
+  let holding = 0;
+  const rows = MONTHS.map((month, t): PlanRow => {
+    const order = orders[t] ?? 0;
+    const ending = Math.max(0, stocks[t] ?? 0);
+    const price = s.price[t] ?? 0;
+    const ceiling = s.ceiling[t] ?? 0;
+    const pc = order * price;
+    const hc = ending * s.holdingCost;
+    purchase += pc;
+    holding += hc;
+    return { month, demand: s.demand[t] ?? 0, order, ending, price, ceiling,
+      capacityUse: s.capacity > 0 ? ending / s.capacity : 0,
+      purchaseCost: round2(pc), holdingCost: round2(hc), binding: [] };
+  });
+  return { status: "feasible", rows, total: round2(purchase + holding), purchase: round2(purchase), holding: round2(holding) };
 }
 
 function round2(n: number) {
