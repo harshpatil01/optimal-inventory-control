@@ -1,9 +1,17 @@
-# Optimal Inventory Control Studio
+# Optimal Inventory Control
 
-An interactive linear-programming inventory planner that runs entirely in the browser.
+**Linear programming for 12-month replenishment · interactive rebuild of an SRH Hamburg university project (Nov–Dec 2024).**
+
+A linear-programming model that sets monthly order quantities and ending inventory to minimise cost under demand, inventory-balance and storage-capacity constraints.
+
 **Learning prototype · synthetic scenario · independent rebuild.**
 
 > Context: University Project (SRH Hamburg), original project Nov–Dec 2024; rebuilt as an independent interactive demo in 2026. The rebuild was assisted by Lovable (AI).
+
+## Links
+- Live demo: https://optimal-inventory-control.lovable.app
+- Code: https://github.com/harshpatil01/optimal-inventory-control
+- Original coursework notebook: https://github.com/harshpatil01/optimal-inventory-control-notebook
 
 ## Question
 How can monthly replenishment meet demand while balancing ordering and holding cost within storage limits?
@@ -27,7 +35,7 @@ subject to I_t = I_(t-1) + q_t − d_t
 ```
 
 ## Original project (summary)
-A linear program planning inventory for four products over 100 months, minimising ordering and holding costs while meeting monthly demand under inventory-balance and storage-capacity constraints, built with CVXPY and pandas. That project used an external sales/inventory dataset, which is **not** included, linked or reproduced here, nor are its workbook, notebooks, slides, figures, results or product names.
+A linear program planning inventory for four products over 100 months, minimising ordering and holding costs while meeting monthly demand under inventory-balance and storage-capacity constraints, built with CVXPY and pandas. That project used an external sales/inventory dataset, which is **not** included, linked or reproduced here, nor are its workbook, slides, figures, results or product names. The coursework notebook is linked under [Links](#links).
 
 ### Demo extensions
 The interactive 12-month horizon and month-varying unit purchase rates / supplier order ceilings are synthetic teaching assumptions used to make trade-offs visible; they are not claims about the original coursework model.

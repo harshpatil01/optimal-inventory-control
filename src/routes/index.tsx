@@ -14,10 +14,10 @@ import { baseline, buildScenario, defaultControls, solve, type Controls } from "
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Optimal Inventory Control Studio — LP replenishment demo" },
-      { name: "description", content: "Adjust demand, capacity and supplier limits and watch a linear program re-plan 12 months of replenishment in your browser. Synthetic data, learning prototype." },
-      { property: "og:title", content: "Optimal Inventory Control Studio" },
-      { property: "og:description", content: "An interactive linear-programming inventory planner on synthetic data." },
+      { title: "Optimal Inventory Control — interactive demo" },
+      { name: "description", content: "Linear programming for 12-month replenishment · interactive rebuild of an SRH Hamburg university project (Nov–Dec 2024)." },
+      { property: "og:title", content: "Optimal Inventory Control" },
+      { property: "og:description", content: "A linear-programming model that sets monthly order quantities and ending inventory to minimise cost under demand, inventory-balance and storage-capacity constraints." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -66,8 +66,11 @@ function Index() {
           <div className="flex min-w-0 items-center gap-3">
             <span aria-hidden className="grid size-7 shrink-0 place-items-center bg-foreground font-mono text-[11px] text-background">LP</span>
             <div className="min-w-0">
-              <h1 className="text-sm font-semibold">Optimal Inventory Control Studio</h1>
-              <p className="text-xs text-muted-foreground">Plan 12 months of replenishment at the lowest cost</p>
+              <h1 className="text-sm font-semibold">Optimal Inventory Control</h1>
+              <p className="text-xs leading-snug text-muted-foreground sm:truncate">
+                <span className="hidden sm:inline">Linear programming for 12-month replenishment · interactive rebuild of an SRH Hamburg university project (Nov–Dec 2024)</span>
+                <span className="sm:hidden">Linear programming for 12-month replenishment</span>
+              </p>
             </div>
           </div>
           <nav className="flex gap-1 text-sm" aria-label="Sections">
@@ -82,6 +85,9 @@ function Index() {
         <div className="border-b border-border bg-muted px-4 py-2 text-center text-[11px] leading-relaxed sm:px-6">
           Learning prototype · synthetic data · independent 2026 rebuild of SRH Hamburg coursework (Nov–Dec 2024) · built with Lovable and AI assistance
         </div>
+        <p className="border-b border-border bg-canvas px-4 py-2.5 text-center text-sm leading-relaxed sm:px-6">
+          A linear-programming model that sets monthly order quantities and ending inventory to minimise cost under demand, inventory-balance and storage-capacity constraints.
+        </p>
         <section id="workbench" aria-label="Planner" className="border-b border-border">
           <div className="border-b border-border bg-canvas">
             <div className="mx-auto max-w-[1440px] px-4 py-3 sm:px-6">

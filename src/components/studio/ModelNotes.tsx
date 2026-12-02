@@ -51,6 +51,16 @@ subject to Iₜ = Iₜ₋₁ + qₜ − dₜ      (balance)
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm leading-relaxed sm:px-8 md:grid-cols-3">
           <Block title="Original project">
             The original university work (SRH Hamburg, Nov–Dec 2024) planned replenishment for four products over 100 months with a linear program minimising ordering and holding costs under demand, inventory-balance and storage-capacity constraints, using CVXPY and pandas.
+            {" "}Coursework notebook:{" "}
+            <a
+              href="https://github.com/harshpatil01/optimal-inventory-control-notebook"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary underline underline-offset-2"
+            >
+              optimal-inventory-control-notebook
+            </a>
+            .
           </Block>
           <Block title="Data & limitations">
             Synthetic Product A–D only; no original dataset, course materials or findings are reproduced. Known deterministic demand, no lead times, backorders, expiry or uncertainty; continuous quantities, one product at a time. The 12-month horizon and varying rates/ceilings are demo extensions, not original findings. Cost differences are not verified business savings; not deployed in a real business.
