@@ -81,11 +81,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Optimal Inventory Control — interactive demo" },
-      { name: "description", content: "Linear programming for 12-month replenishment · interactive rebuild of an SRH Hamburg university project (Nov–Dec 2024)." },
+      { title: "Stockroom · Inventory Planning & Replenishment" },
+      {
+        name: "description",
+        content:
+          "Plan orders, check stockout risks and test supplier delays. Interactive SRH Hamburg university project rebuild.",
+      },
       { name: "author", content: "Harsh Patil" },
       { property: "og:title", content: "Optimal Inventory Control" },
-      { property: "og:description", content: "A linear-programming model that sets monthly order quantities and ending inventory to minimise cost under demand, inventory-balance and storage-capacity constraints." },
+      {
+        property: "og:description",
+        content:
+          "A linear-programming model that sets monthly order quantities and ending inventory to minimise cost under demand, inventory-balance and storage-capacity constraints.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -99,7 +107,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@500&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
