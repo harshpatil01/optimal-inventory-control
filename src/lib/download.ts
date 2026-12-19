@@ -17,3 +17,7 @@ export async function deliverFile(blob: Blob, filename: string) {
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
+
+export function download(text: string, name: string) {
+  return deliverFile(new Blob([text], { type: "text/csv;charset=utf-8" }), name);
+}
