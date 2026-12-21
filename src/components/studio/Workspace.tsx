@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -7,7 +7,7 @@ import {
   Download,
   FileUp,
   Info,
-  Layers,
+  Layers, Sun, Moon, PanelLeft, ClipboardList, BookOpen, ChartColumn,
   RotateCcw,
   Search,
   ShieldCheck,
@@ -123,12 +123,15 @@ function StockTrace({ rows, original }: { rows: Decision[]; original: boolean })
       </div>
       <p>{fmt(r.item.stock)} on hand · {fmt(r.rate)} units/day · {r.rate ? fmt(r.cover) + " days of cover" : "No demand"}</p>
       <svg viewBox="0 0 600 128" role="img" aria-label={r.item.sku + " projected stock. " + fmt(r.atArrival) + " units before receipt and " + fmt(after) + " after receipt on day " + r.lead}>
-        {[20, 66, 112].map((v) => <path key={v} d={"M12 " + v + "h576"} stroke="#d7dddb" />)}
-        <polygon points={"12,112 " + trace + " 588,112"} fill="#e1eee9" />
-        <path d={"M" + arrival + " 6V118"} stroke="#616c76" strokeDasharray="4 4" strokeWidth="1.5" />
-        <polyline key={r.item.sku + ":" + trace} points={trace} pathLength="1" fill="none" stroke="#146456" strokeWidth="3" strokeLinejoin="round" />
-        {r.gap > 0 && <line x1={x(r.cover)} x2={arrival} y1="112" y2="112" stroke="#bd4527" strokeWidth="7" strokeLinecap="round" />}
-        <circle cx={arrival} cy={y(after)} r="5" fill="#146456" stroke="white" strokeWidth="2" />
+        {[20, 66, 112].map((v) => <path key={v} d={"M12 " + v + "h576"} stroke="var(--line)" />)}
+        <polygon points={"12,112 " + trace + " 588,112"} fill="var(--wash)" />
+        
+        <polyline key={r.item.sku} points={trace} pathLength="1" fill="none" stroke="var(--pine)" strokeWidth="3" strokeLinejoin="round" />
+        {r.gap > 0 && <line x1={x(r.cover)} x2={arrival} y1="112" y2="112" stroke="var(--danger)" strokeWidth="7" strokeLinecap="round" />}
+        <g className="receipt-pin" style={{ transform: "translateX(" + arrival + "px)" }}>
+          <path d="M0 6V118" stroke="var(--sub)" strokeDasharray="4 4" strokeWidth="1.5" />
+          <circle cx="0" cy={y(after)} r="5" fill="var(--pine)" stroke="var(--surface)" strokeWidth="2" />
+        </g>
       </svg>
       <div className="trace-axis"><span>Today</span><span style={{ left: "clamp(min(112px, 50%), " + arrival / 6 + "%, max(50%, 100% - 112px))" }}>{r.qty ? "Receipt" : "Lead time"} · day {r.lead}</span><span>Day {horizon}</span></div>
       <div className="trace-impact" data-risk={!!(r.gap || r.short || r.excess)} aria-live="polite">
@@ -151,6 +154,17 @@ export function Workspace({ children }: { children: ReactNode }) {
   const [importing, setImporting] = useState(false),
     [selected, setSelected] = useState<Decision>();
   const [limit, setLimit] = useState(25);
+  const [collapsed, setCollapsed] = useState(false);
+  const [dark, setDark] = useState(true);
+  useEffect(() => {
+    try { setDark(localStorage.getItem("stockroom-theme") !== "light"); }
+    catch { /* Local storage may be disabled. */ }
+  }, []);
+  function switchTheme() {
+    setDark(!dark);
+    try { localStorage.setItem("stockroom-theme", dark ? "light" : "dark"); }
+    catch { /* The toggle still works for this session. */ }
+  }
   const current = plan(items, adjust),
     base = plan(items, defaults);
   const original = items === sample;
@@ -175,27 +189,37 @@ export function Workspace({ children }: { children: ReactNode }) {
             : r.status === "Covered")),
   );
   return (
-    <div className="stock-app">
+    <div className={dark ? "stock-app dark" : "stock-app"} data-compact={collapsed}>
       <header className="stock-head">
         <div className="stock-wrap">
           <div className="stock-brand">
             <Layers />
-            Stockroom
+            <span>Stockroom</span>
           </div>
+          <button className="rail-toggle" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
+            <PanelLeft size={18} />
+          </button>
           <nav aria-label="Planning tools">
             {tabs.map((t) => (
               <button
-                key={t}
+                key={t} title={t} aria-label={t}
                 aria-current={tab === t ? "page" : undefined}
                 onClick={() => setTab(t)}
               >
-                {t}
+                {t === "Action centre" ? <ClipboardList /> : t === "Method" ? <BookOpen /> : <ChartColumn />}
+                <span>{t}</span>
               </button>
             ))}
           </nav>
-          <button className="stock-btn lime" onClick={() => setImporting(true)}>
+          <button className="mode-toggle" onClick={switchTheme} title={dark ? "Light mode" : "Dark mode"}
+            aria-label={dark ? "Light mode" : "Dark mode"}>
+            {dark ? <Sun size={18} /> : <Moon size={18} />}
+            <span>{dark ? "Light mode" : "Dark mode"}</span>
+          </button>
+          <button className="stock-btn lime" aria-label="Import CSV" title="Import CSV" onClick={() => setImporting(true)}>
             <FileUp />
-            Import CSV
+            <span>Import CSV</span>
           </button>
         </div>
       </header>
@@ -246,14 +270,14 @@ export function Workspace({ children }: { children: ReactNode }) {
                 </div>
             </section>
             <div className="plan-ledger" aria-live="polite">
-              <strong>{current.risks} of {items.length} at risk</strong>
+              <strong data-clear={current.risks === 0}>{current.risks} of {items.length} at risk</strong>
               <span>{current.orders} to order today</span>
               <span>Purchases <b>{eur(current.purchase)}</b></span>
               <span>30-day holding <b>{eur(current.holding)}</b></span>
             </div>
             <div className="stock-grid">
               <div className="stock-main">
-              <StockTrace key={original ? "sample" : "import"} rows={current.rows} original={original} />
+
               <section className="stock-card">
                 <div className="card-title">
                   <h2>Order priorities</h2>
@@ -281,6 +305,7 @@ export function Workspace({ children }: { children: ReactNode }) {
                     />
                   </label>
                 )}
+                <div className="inventory-scroll">
                 <div className="stock-row colnames">
                   <span>Product</span>
                   <span>Cover / lead time</span>
@@ -291,7 +316,7 @@ export function Workspace({ children }: { children: ReactNode }) {
                 {visible.slice(0, limit).map((r) => (
                   <button
                     key={r.item.sku}
-                    className="stock-row product"
+                    className="stock-row product" data-priority={r.priority}
                     onClick={() => setSelected(r)}
                   >
                     <span>
@@ -300,6 +325,9 @@ export function Workspace({ children }: { children: ReactNode }) {
                     </span>
                     <span>
                       {r.forecast ? fmt(r.cover) + " days" : "No demand"}
+                      <span className="cover-gauge" aria-hidden="true">
+                        <span style={{ width: (r.rate ? Math.min(100, r.cover / 30 * 100) : 0) + "%" }} />
+                      </span>
                       <small>Lead {r.lead} days</small>
                     </span>
                     <span>
@@ -321,11 +349,13 @@ export function Workspace({ children }: { children: ReactNode }) {
                     Show more
                   </button>
                 )}
+                </div>
                 <small className="card-note">
                   <Info size={15} />
-                  Select a product for the order calculation and any shortfall.
+                  Bars show up to 30 days of cover. Select a row for the calculation.
                 </small>
               </section>
+              <StockTrace key={original ? "sample" : "import"} rows={current.rows} original={original} />
               </div>
               <aside className="stock-card">
                 <div className="card-title">
