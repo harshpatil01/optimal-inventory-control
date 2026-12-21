@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
   ArrowRight,
-  Boxes,
   CalendarDays,
   ChartNoAxesCombined,
   ChevronRight,
@@ -12,15 +11,11 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
-  ShoppingCart,
   SlidersHorizontal,
-  TriangleAlert,
-  Warehouse as Store,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { defaults, plan, sample, type Decision, type Item } from "@/lib/inventory/review";
 import { reviewCsv } from "@/lib/inventory/analysis";
-import { Warehouse } from "./Warehouse";
 import { download } from "@/lib/download";
 import { ImportSheet } from "./ImportSheet";
 import { ModelNotes } from "./ModelNotes";
@@ -102,6 +97,51 @@ function Details({ r }: { r: Decision }) {
   );
 }
 
+function StockTrace({ rows, original }: { rows: Decision[]; original: boolean }) {
+  const [sku, setSku] = useState(original ? "Product B" : "");
+  const r = rows.find((row) => row.item.sku === sku) ?? rows[0];
+  if (!r) return null;
+  const horizon = Math.max(30, r.lead);
+  const x = (day: number) => 12 + 576 * day / horizon;
+  const after = r.atArrival + r.qty;
+  const high = Math.max(1, r.item.stock, after);
+  const y = (units: number) => 112 - (units / high) * 92;
+  const arrival = x(r.lead);
+  const end = r.rate ? Math.min(horizon, r.lead + after / r.rate) : horizon;
+  const remaining = Math.max(0, after - r.rate * (end - r.lead));
+  const trace = [
+    [12, y(r.item.stock)], [x(Math.min(r.cover, r.lead)), y(r.atArrival)],
+    [arrival, y(r.atArrival)], [arrival, y(after)], [x(end), y(remaining)], [588, y(remaining)],
+  ].map((point) => point.join(",")).join(" ");
+  return (
+    <section className="stock-trace" aria-label="Projected inventory">
+      <div className="trace-title">
+        <h2>Stock projection</h2>
+        <select aria-label="Product to project" value={r.item.sku} onChange={(e) => setSku(e.target.value)}>
+          {rows.map((row) => <option key={row.item.sku} value={row.item.sku}>{row.item.sku}</option>)}
+        </select>
+      </div>
+      <p>{fmt(r.item.stock)} on hand · {fmt(r.rate)} units/day · {r.rate ? fmt(r.cover) + " days of cover" : "No demand"}</p>
+      <svg viewBox="0 0 600 128" role="img" aria-label={r.item.sku + " projected stock. " + fmt(r.atArrival) + " units before receipt and " + fmt(after) + " after receipt on day " + r.lead}>
+        {[20, 66, 112].map((v) => <path key={v} d={"M12 " + v + "h576"} stroke="#d7dddb" />)}
+        <polygon points={"12,112 " + trace + " 588,112"} fill="#e1eee9" />
+        <path d={"M" + arrival + " 6V118"} stroke="#616c76" strokeDasharray="4 4" strokeWidth="1.5" />
+        <polyline key={r.item.sku + ":" + trace} points={trace} pathLength="1" fill="none" stroke="#146456" strokeWidth="3" strokeLinejoin="round" />
+        {r.gap > 0 && <line x1={x(r.cover)} x2={arrival} y1="112" y2="112" stroke="#bd4527" strokeWidth="7" strokeLinecap="round" />}
+        <circle cx={arrival} cy={y(after)} r="5" fill="#146456" stroke="white" strokeWidth="2" />
+      </svg>
+      <div className="trace-axis"><span>Today</span><span style={{ left: "clamp(min(112px, 50%), " + arrival / 6 + "%, max(50%, 100% - 112px))" }}>{r.qty ? "Receipt" : "Lead time"} · day {r.lead}</span><span>Day {horizon}</span></div>
+      <div className="trace-impact" data-risk={!!(r.gap || r.short || r.excess)} aria-live="polite">
+        {r.gap ? <><b>{fmt(r.gap)} units short before delivery.</b> Seek an earlier shipment.</>
+          : r.short ? <><b>{fmt(r.short)} units short after delivery.</b> Review storage capacity.</>
+          : r.excess ? <><b>{fmt(r.excess)} units above capacity.</b> Review storage space.</>
+          : r.qty ? <><b>{fmt(r.atArrival)} units left before delivery.</b> Receive {fmt(r.qty)} on day {r.lead}.</>
+          : "No purchase needed today."}
+      </div>
+    </section>
+  );
+}
+
 export function Workspace({ children }: { children: ReactNode }) {
   const [tab, setTab] = useState<(typeof tabs)[number]>("Action centre");
   const [items, setItems] = useState(sample),
@@ -134,18 +174,6 @@ export function Workspace({ children }: { children: ReactNode }) {
             ? r.qty
             : r.status === "Covered")),
   );
-  const metrics = [
-    [Boxes, "Products", fmt(items.length), "In this plan", "green"],
-    [TriangleAlert, "Stockout risk", fmt(current.risks), "Before or after delivery", "red"],
-    [
-      ShoppingCart,
-      "Purchase budget",
-      eur(current.purchase),
-      current.orders + " to order today",
-      "blue",
-    ],
-    [Store, "Holding cost", eur(current.holding), "Next 30 days", "gold"],
-  ] as const;
   return (
     <div className="stock-app">
       <header className="stock-head">
@@ -174,14 +202,14 @@ export function Workspace({ children }: { children: ReactNode }) {
       <main className="stock-wrap">
         {tab === "Action centre" && (
           <>
-            <section className="stock-hero">
+            <section className="stock-title">
               <div>
                 <div className="eyebrow">
                   <CalendarDays size={15} />
                   30-day review <span>{original ? "Sample data" : "Imported CSV"}</span>
                 </div>
                 <h1>Replenishment plan</h1>
-                <p>See what to order today, spot stockout risks and test supplier delays.</p>
+              </div>
                 <div className="stock-actions">
                   <button
                     className="stock-btn pine"
@@ -216,24 +244,16 @@ export function Workspace({ children }: { children: ReactNode }) {
                     </button>
                   )}
                 </div>
-              </div>
-              <Warehouse />
             </section>
-            <div className="stock-kpis" aria-live="polite">
-              {metrics.map(([Icon, label, value, note, tone]) => (
-                <div key={label}>
-                  <span className={"stock-icon " + tone}>
-                    <Icon />
-                  </span>
-                  <div>
-                    <h2>{label}</h2>
-                    <strong>{value}</strong>
-                    <small>{note}</small>
-                  </div>
-                </div>
-              ))}
+            <div className="plan-ledger" aria-live="polite">
+              <strong>{current.risks} of {items.length} at risk</strong>
+              <span>{current.orders} to order today</span>
+              <span>Purchases <b>{eur(current.purchase)}</b></span>
+              <span>30-day holding <b>{eur(current.holding)}</b></span>
             </div>
             <div className="stock-grid">
+              <div className="stock-main">
+              <StockTrace key={original ? "sample" : "import"} rows={current.rows} original={original} />
               <section className="stock-card">
                 <div className="card-title">
                   <h2>Order priorities</h2>
@@ -263,7 +283,7 @@ export function Workspace({ children }: { children: ReactNode }) {
                 )}
                 <div className="stock-row colnames">
                   <span>Product</span>
-                  <span>Stock cover</span>
+                  <span>Cover / lead time</span>
                   <span>Action</span>
                   <span>Order now</span>
                   <span />
@@ -280,15 +300,11 @@ export function Workspace({ children }: { children: ReactNode }) {
                     </span>
                     <span>
                       {r.forecast ? fmt(r.cover) + " days" : "No demand"}
-                      <i>
-                        <em
-                          style={{ width: Math.min(100, (r.cover / 30) * 100) + "%" }}
-                          className={"tone" + r.priority}
-                        />
-                      </i>
+                      <small>Lead {r.lead} days</small>
                     </span>
                     <span>
                       <span className={"tag tone" + r.priority}>{r.status}</span>
+                      <small>{r.gap ? fmt(r.gap) + " short" : r.short ? fmt(r.short) + " short" : r.excess ? fmt(r.excess) + " over capacity" : r.qty ? deadline(r) : "No order"}</small>
                     </span>
                     <span>
                       <b>{fmt(r.qty)} units</b>
@@ -310,6 +326,7 @@ export function Workspace({ children }: { children: ReactNode }) {
                   Select a product for the order calculation and any shortfall.
                 </small>
               </section>
+              </div>
               <aside className="stock-card">
                 <div className="card-title">
                   <SlidersHorizontal size={19} />
