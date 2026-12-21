@@ -11,10 +11,16 @@ Stockroom ranks products for review, estimates purchasing and holding costs, and
 - Code: https://github.com/harshpatil01/optimal-inventory-control
 - Original coursework notebook: https://github.com/harshpatil01/optimal-inventory-control-notebook
 
+## Why delivery timing matters
+
+In the sample, Product B has 216 units and sells 12 per day. That covers 18 days. If the next shipment arrives after 19 days, a larger shipment still leaves a one-day gap. Compare the delivery date with the day stock runs out.
+
+[![Stockroom replenishment priorities and supplier delay controls](https://harshpatil01.github.io/harshpatil01/views/stock.jpg)](https://optimal-inventory-control.lovable.app)
+
 ## Try the action centre
 
 1. Select **Try a 7-day delay**. On the synthetic sample, the number of products at risk rises from one to two.
-2. Open **Product B**. Its 216 units cover 18 days at 12 units/day. A delivery after 19 days leaves a 12-unit gap. Buying more on the same delivery cannot fill that gap.
+2. Open **Product B** and check the delivery date against its 18 days of cover.
 3. Adjust available storage or demand. Compare the costs with the original inputs, then export the full scenario as CSV. Filtering changes only the visible rows.
 
 ## Import your own forecast
