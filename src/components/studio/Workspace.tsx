@@ -468,7 +468,7 @@ export function Workspace({ children }: { children: ReactNode }) {
       </main>
       <footer className="stock-wrap stock-footer">
         <span>
-          University Project (SRH Hamburg) · Nov–Dec 2024 · Rebuilt as an interactive demo in 2026
+          University Project (SRH University) · Nov–Dec 2024 · Rebuilt as an interactive demo in 2026
           with AI assistance
         </span>
         <a href="https://github.com/harshpatil01/optimal-inventory-control">Harsh Patil ↗ GitHub</a>

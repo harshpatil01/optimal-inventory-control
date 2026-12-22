@@ -85,7 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Plan orders, check stockout risks and test supplier delays. Interactive SRH Hamburg university project rebuild.",
+          "Plan orders, check stockout risks and test supplier delays. Interactive SRH University project rebuild.",
       },
       { name: "author", content: "Harsh Patil" },
       { property: "og:title", content: "Optimal Inventory Control" },

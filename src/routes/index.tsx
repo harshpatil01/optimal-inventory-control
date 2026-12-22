@@ -24,7 +24,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Plan orders, check stockout risks and test supplier delays. Interactive SRH Hamburg university project rebuild.",
+          "Plan orders, check stockout risks and test supplier delays. Interactive SRH University project rebuild.",
       },
       { property: "og:title", content: "Optimal Inventory Control" },
       {
