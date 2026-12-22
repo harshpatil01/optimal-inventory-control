@@ -4,7 +4,7 @@
 
 Stockroom ranks products for review, estimates purchasing and holding costs, and lets you test changes before exporting a plan. The separate 12-month optimiser explores how purchase prices and capacity affect the cost of meeting demand.
 
-> University Project (SRH Hamburg) · Nov–Dec 2024. Rebuilt as an interactive demo in 2026 with AI assistance (Lovable and Codex). Independent learning prototype with synthetic examples. The monthly action centre is a new extension.
+> University Project (SRH University) · Nov–Dec 2024. Rebuilt as an interactive demo in 2026 with AI assistance (Lovable and Codex). Independent learning prototype with synthetic examples. The monthly action centre is a new extension.
 
 ## Links
 - Live demo: https://optimal-inventory-control.lovable.app
@@ -94,4 +94,4 @@ bun run test
 The timing of a delivery matters as much as the order quantity. Separating pre-delivery shortages from storage constraints makes it easier to explain which assumption needs to change.
 
 ## Credits
-University coursework: SRH Hamburg (Nov–Dec 2024). Independent 2026 rebuild: Harsh Patil, assisted by Lovable (AI). Solver: javascript-lp-solver (MIT). Typeface: IBM Plex.
+University coursework: SRH University (Nov–Dec 2024). Independent 2026 rebuild: Harsh Patil, assisted by Lovable (AI). Solver: javascript-lp-solver (MIT). Typeface: IBM Plex.
