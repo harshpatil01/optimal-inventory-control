@@ -1,4 +1,6 @@
-# Stockroom · Optimal Inventory Control
+# Stockroom
+
+**Inventory Planning & Replenishment**
 
 **Which products need a purchase order today, and where would a supplier delay cause a stockout?**
 
