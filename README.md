@@ -97,3 +97,7 @@ The timing of a delivery matters as much as the order quantity. Separating pre-d
 
 ## Credits
 University coursework: SRH University (Nov–Dec 2024). Independent 2026 rebuild: Harsh Patil, assisted by Lovable (AI). Solver: javascript-lp-solver (MIT). Typeface: IBM Plex.
+
+## Licence
+
+The code in this independent 2026 rebuild is available under the [MIT Licence](LICENSE). No SRH University course material is included.
